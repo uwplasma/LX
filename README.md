@@ -4,7 +4,28 @@
 
 ---
 
-## Overview
+## Run the four-coil example
+
+For a first calculation, use [BIM/main.py](BIM/main.py) with the bundled boundary
+coordinates and outward normals. Install JAX, NumPy and Matplotlib, then run
+these commands from the repository root.
+
+```bash
+python BIM/main.py --help
+python BIM/main.py inputs/wout_SLAM_4_coils.csv inputs/wout_SLAM_4_coils_normals.csv --phiedge 1.0 --out outputs/example.npz
+```
+
+The two CSV files must list points and normals in matching order. The solver
+places sources outside the boundary, fits the field at the surface and writes
+the solution to `outputs/example.npz`. See the [method notes](BIM/README.md)
+for the flux constraint and energy approximation.
+
+## Parametric design experiment
+
+The following derivation and tuning parameters describe a separate
+[Nyström boundary integral experiment](other_methods/main.py). It constructs
+a tube around a B-spline centerline. Its settings do not apply to the CSV
+example above.
 
 **LX** is a differentiable, JAX-based solver for the Laplace equation inside toroidal domains (such as stellarator or mirror geometries). It computes **vacuum magnetic fields**  
 
@@ -134,34 +155,23 @@ Future versions may swap the dense matvec with an **FMM (Fast Multipole Method)*
 
 ---
 
-## Example Usage
+## Explore the design objective
 
-Run the script directly:
-```bash
-python laplace_solver.py
-```
+Read `make_design` and `objective_flatten_B` in [other_methods/main.py](other_methods/main.py).
+The objective penalizes variation of the field magnitude along the first
+quarter of the axis and regularizes the centerline, cross section and solution.
+This experimental script assembles dense matrices. Check that the objective
+and gradient norms are finite before using them. A reduced 16 by 12 trial
+returned nonfinite values.
 
-<!-- ## Typical output:
-
-Objective: 3.21e-06
-||∂L/∂ctrl||        : 1.45e-03
-||∂L/∂twist_s||     : 2.31e-04
-||∂L/∂a0_s||        : 6.52e-05
-||∂L/∂ec_s||        : 4.87e-05
-||∂L/∂es_s||        : 5.12e-05
-||∂L/∂alpha0_s||    : 9.10e-05 -->
-
-
-The objective flattens $$|\mathbf{B}|$$ along a straight segment of the axis, with small regularizers enforcing smoothness and field energy control.
-
-What to Change
-Parameter	Meaning	Typical Range
-S_SAMPLES, A_SAMPLES	Surface resolution	40–160
-N_CTRL	B-spline control points for axis	8–20
-M_LIST	Cross-section Fourier modes	(2,), (2,3,)
-CUT_NR, CUT_NA	Cut resolution (circulation accuracy)	16–64
-SEGMENT_FRACTION	Portion of the axis for the objective	0.1–0.5
-REG_*	Regularization weights	1e-3–1e-6
+| Parameter | Role | Default |
+|---|---|---|
+| `S_SAMPLES`, `A_SAMPLES` | Axis and poloidal samples | 80, 80 |
+| `N_CTRL` | Centerline control points | 12 |
+| `M_LIST` | Cross-section Fourier modes | (2, 3) |
+| `CUT_NR`, `CUT_NA` | Disk quadrature | 24, 64 |
+| `SEGMENT_FRACTION` | Fraction of the axis in the objective | 0.25 |
+| `REG_CENTERLINE`, `REG_XSEC`, `REG_U` | Regularization weights | 1e-3, 1e-3, 1e-6 |
 
 You can modify:
 
