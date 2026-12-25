@@ -331,8 +331,8 @@ def build_mfs_sources(P, N, h_world, source_offset_factor=2.0, verbose=True):
                 mn=jnp.min(d), md=jnp.median(d), mx=jnp.max(d))
     return Y
 
-@partial(jit, static_argnames=("verbose",))
-def build_mfs_neumann_matrix(P, N, Y, verbose=True):
+@jit
+def _neumann_matrix(P, N, Y):
     """
     Build dense MFS Neumann matrix A for n·∇φ_s:
 
@@ -373,6 +373,13 @@ def build_mfs_neumann_matrix(P, N, Y, verbose=True):
     # n_i · ∇G at each (i,j)
     n_dot_grad = jnp.sum(Nw[:, None, :] * gradG, axis=-1)  # (N,M)
 
+    return n_dot_grad
+
+
+def build_mfs_neumann_matrix(P, N, Y, verbose=True):
+    """Return the same compiled Neumann matrix with or without diagnostics."""
+    n_dot_grad = _neumann_matrix(P, N, Y)
+    # Keep the median reduction out of the matrix assembly executable.
     if verbose:
         jdbg.print("[MFS] A shape = ({n},{m})", n=n_dot_grad.shape[0], m=n_dot_grad.shape[1])
         jdbg.print("[MFS] |A| stats: min={mn:.3e}, med={md:.3e}, max={mx:.3e}",

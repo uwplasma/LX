@@ -1,0 +1,27 @@
+"""Check the sign of the normal derivative with diagnostics enabled."""
+
+import unittest
+
+import numpy as np
+
+from main import build_mfs_neumann_matrix
+
+
+class NeumannDiagnosticsTest(unittest.TestCase):
+    def test_verbose_keeps_signed_matrix(self):
+        points = np.random.default_rng(1).standard_normal((64, 3))
+        points /= np.linalg.norm(points, axis=1, keepdims=True)
+        sources = 2 * points
+        # On the unit sphere the outward normal equals the position.
+        delta = points[:, None, :] - sources[None, :, :]
+        expected = -np.einsum("ik,ijk->ij", points, delta) / (
+            4 * np.pi * np.linalg.norm(delta, axis=2) ** 3
+        )
+        for verbose in (False, True):
+            with self.subTest(verbose=verbose):
+                matrix = build_mfs_neumann_matrix(points, points, sources, verbose=verbose)
+                np.testing.assert_allclose(matrix, expected, rtol=1e-12, atol=1e-14)
+
+
+if __name__ == "__main__":
+    unittest.main()
