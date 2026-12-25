@@ -4,7 +4,9 @@ import unittest
 
 import numpy as np
 
-from main import build_mfs_neumann_matrix
+import jax
+import main
+import main_new
 
 
 class NeumannDiagnosticsTest(unittest.TestCase):
@@ -17,10 +19,15 @@ class NeumannDiagnosticsTest(unittest.TestCase):
         expected = -np.einsum("ik,ijk->ij", points, delta) / (
             4 * np.pi * np.linalg.norm(delta, axis=2) ** 3
         )
-        for verbose in (False, True):
-            with self.subTest(verbose=verbose):
-                matrix = build_mfs_neumann_matrix(points, points, sources, verbose=verbose)
-                np.testing.assert_allclose(matrix, expected, rtol=1e-12, atol=1e-14)
+        for module in (main, main_new):
+            for verbose in (False, True):
+                for outer_jit in (False, True):
+                    build = module.build_mfs_neumann_matrix
+                    if outer_jit:
+                        build = jax.jit(build, static_argnames=("verbose",))
+                    with self.subTest(module=module.__name__, verbose=verbose, outer_jit=outer_jit):
+                        matrix = build(points, points, sources, verbose=verbose)
+                        np.testing.assert_allclose(matrix, expected, rtol=1e-12, atol=1e-14)
 
 
 if __name__ == "__main__":

@@ -348,3 +348,14 @@ def make_boundary_geometry_plots(W, h, rho, outfile):
     plt.tight_layout()
     fig.savefig(outfile, dpi=300, bbox_inches="tight")
     # plt.close(fig)
+
+
+def print_neumann_stats(matrix):
+    """Keep abs off the compiled matrix path to preserve signs on JAX 0.10.2 CPU.
+
+    Verbose mode transfers the matrix to the host for these diagnostics.
+    """
+    magnitude = np.abs(np.asarray(matrix))
+    print(f"[MFS] A shape = ({matrix.shape[0]},{matrix.shape[1]})")
+    print(f"[MFS] |A| stats: min={magnitude.min():.3e}, "
+          f"med={np.median(magnitude, overwrite_input=True):.3e}, max={magnitude.max():.3e}")
