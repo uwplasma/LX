@@ -7,6 +7,7 @@ import numpy as np
 import jax
 import main
 import main_new
+import bim_mfs_original
 
 
 class NeumannDiagnosticsTest(unittest.TestCase):
@@ -19,6 +20,10 @@ class NeumannDiagnosticsTest(unittest.TestCase):
         expected = -np.einsum("ik,ijk->ij", points, delta) / (
             4 * np.pi * np.linalg.norm(delta, axis=2) ** 3
         )
+        original = bim_mfs_original.build_mfs_neumann_matrix
+        for build in (original, jax.jit(original)):
+            matrix = build(points, points, sources)
+            np.testing.assert_allclose(matrix, expected, rtol=1e-12, atol=1e-14)
         for module in (main, main_new):
             for verbose in (False, True):
                 for outer_jit in (False, True):
