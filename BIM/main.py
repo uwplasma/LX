@@ -33,7 +33,7 @@ from jax import jit, vmap
 from jax import debug as jdbg
 
 from main_helpers import (diagnostics_on_inner_shell, compute_axis_coordinates,
-                          numerical_laplacian_phi_s, vec_stats, get_candidates)
+                          numerical_laplacian_phi_s, vec_stats, get_candidates, print_neumann_stats)
 
 # ----------------------------------------------------------------------
 # Geometry loading & normalization (I/O: numpy ok, solver: jax)
@@ -374,11 +374,7 @@ def build_mfs_neumann_matrix(P, N, Y, verbose=True):
     n_dot_grad = jnp.sum(Nw[:, None, :] * gradG, axis=-1)  # (N,M)
 
     if verbose:
-        jdbg.print("[MFS] A shape = ({n},{m})", n=n_dot_grad.shape[0], m=n_dot_grad.shape[1])
-        jdbg.print("[MFS] |A| stats: min={mn:.3e}, med={md:.3e}, max={mx:.3e}",
-                mn=jnp.min(jnp.abs(n_dot_grad)),
-                md=jnp.median(jnp.abs(n_dot_grad)),
-                mx=jnp.max(jnp.abs(n_dot_grad)))
+        jdbg.callback(print_neumann_stats, n_dot_grad)
     return n_dot_grad
 
 # ----------------------------------------------------------------------

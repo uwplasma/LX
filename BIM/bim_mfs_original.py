@@ -510,6 +510,14 @@ def build_mfs_sources(P, N, h_world, source_offset_factor=2.0):
     return Y
 
 
+def _print_neumann_stats(matrix):
+    """Compute diagnostics on the host to preserve signs on JAX 0.10.2 CPU."""
+    magnitude = np.abs(np.asarray(matrix))
+    print(f"[MFS] A shape = ({matrix.shape[0]},{matrix.shape[1]})")
+    print(f"[MFS] |A| stats: min={magnitude.min():.3e}, "
+          f"med={np.median(magnitude, overwrite_input=True):.3e}, max={magnitude.max():.3e}")
+
+
 @jit
 def build_mfs_neumann_matrix(P, N, Y):
     """
@@ -546,11 +554,7 @@ def build_mfs_neumann_matrix(P, N, Y):
     # n_i · ∇G at each (i,j)
     n_dot_grad = jnp.sum(Nw[:, None, :] * gradG, axis=-1)  # (N,M)
 
-    jdbg.print("[MFS] A shape = ({n},{m})", n=n_dot_grad.shape[0], m=n_dot_grad.shape[1])
-    jdbg.print("[MFS] |A| stats: min={mn:.3e}, med={md:.3e}, max={mx:.3e}",
-               mn=jnp.min(jnp.abs(n_dot_grad)),
-               md=jnp.median(jnp.abs(n_dot_grad)),
-               mx=jnp.max(jnp.abs(n_dot_grad)))
+    jdbg.callback(_print_neumann_stats, n_dot_grad)
     return n_dot_grad
 
 
